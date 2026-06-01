@@ -1,48 +1,141 @@
 # Orbital Guardian
 
-Aplicacao educacional para rastreamento orbital e alertas de aproximacao entre satelites usando fontes publicas sem cadastro.
+Orbital Guardian e um projeto academico para rastreamento orbital e alerta de aproximacao entre satelites. A aplicacao usa dados publicos do CelesTrak, calcula posicoes orbitais aproximadas e mostra possiveis conjuncoes em uma interface web.
 
-## Fontes usadas
+O projeto possui duas versoes:
 
-- CelesTrak GP/OMM CSV: `https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=csv`
-- CelesTrak SOCRATES: `https://celestrak.org/SOCRATES/table-socrates.php?NAME=,&ORDER=MINRANGE&MAX=50`
+- `app.py`: versao web principal, com painel visual, mapa orbital em canvas, alertas locais e consulta ao SOCRATES.
+- `front_faculdade.py` + `projeto_faculdade.py`: versao simplificada para apresentacao em sala, destacando as estruturas de dados usadas.
 
-## Como rodar
+## Funcionalidades
 
-Versao web:
+- Baixa elementos orbitais publicos GP/OMM do CelesTrak.
+- Armazena dados em cache local dentro de `data/cache`.
+- Calcula perigeu, apogeu, periodo orbital e posicao aproximada em 3D.
+- Compara pares de satelites para encontrar aproximacoes abaixo de um limite em km.
+- Classifica alertas por nivel de risco.
+- Exibe satelites e alertas em uma interface web.
+- Consulta conjuncoes publicas do CelesTrak SOCRATES como referencia.
+
+## Tecnologias
+
+- Python 3
+- HTML
+- CSS
+- JavaScript
+- Servidor HTTP nativo do Python
+- Dados publicos do CelesTrak
+
+Nao ha dependencias externas obrigatorias. O projeto usa apenas bibliotecas padrao do Python.
+
+## Estrutura do projeto
+
+```text
+GS-DP/
+|-- app.py                    # Servidor e API da versao web principal
+|-- projeto_faculdade.py      # Logica didatica de analise orbital
+|-- front_faculdade.py        # Servidor da versao simples para apresentacao
+|-- static/
+|   |-- index.html            # Interface principal
+|   |-- app.js                # Logica do front principal
+|   `-- styles.css            # Estilos do front principal
+|-- front_faculdade/
+|   |-- index.html            # Interface simples
+|   |-- script.js             # Logica do front simples
+|   `-- style.css             # Estilos do front simples
+`-- data/cache/               # Cache dos dados baixados
+```
+
+## Como executar
+
+Primeiro, tenha o Python instalado. Depois, no terminal, acesse a pasta do projeto:
+
+```bash
+cd GS-DP
+```
+
+### Versao principal
+
+Execute:
 
 ```bash
 python app.py
 ```
 
-Depois abra:
+Abra no navegador:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-Versao simples para apresentar em sala:
+Essa versao permite escolher grupo orbital, quantidade de satelites, horizonte de analise, passo da simulacao e limite de alerta em km.
+
+### Versao simples para apresentacao
+
+Execute:
+
+```bash
+python front_faculdade.py
+```
+
+Abra no navegador:
+
+```text
+http://127.0.0.1:8080
+```
+
+Essa versao mostra de forma mais direta as estruturas de dados usadas no trabalho.
+
+### Versao pelo terminal
+
+Tambem e possivel rodar a logica didatica diretamente:
 
 ```bash
 python projeto_faculdade.py
 ```
 
-## O que o app faz
+## Fontes de dados
 
-- Baixa dados orbitais publicos do CelesTrak.
-- Mapeia satelites em uma visualizacao orbital 3D.
-- Propaga orbitas com uma aproximacao Kepleriana a partir dos elementos GP/OMM.
-- Compara pares de satelites e cria alertas por distancia minima.
-- Consulta o SOCRATES para mostrar conjuncoes publicas reais como referencia.
+O projeto usa fontes publicas do CelesTrak:
 
-## Estruturas de dados na versao simples
+- GP/OMM CSV: `https://celestrak.org/NORAD/elements/gp.php`
+- SOCRATES: `https://celestrak.org/SOCRATES/table-socrates.php`
 
-- Lista: guarda os satelites carregados do CSV.
-- Dicionario: busca satelites pelo NORAD ID.
+Os arquivos baixados ficam em cache em `data/cache`. Se a internet falhar, o sistema tenta usar os dados ja salvos.
+
+## Endpoints da versao principal
+
+Quando `app.py` esta rodando, os principais endpoints sao:
+
+- `GET /api/groups`: lista os grupos orbitais disponiveis.
+- `GET /api/satellites?group=starlink&limit=100`: retorna satelites de um grupo.
+- `GET /api/positions?group=starlink&limit=220`: retorna posicoes 3D aproximadas.
+- `GET /api/scan?group=starlink&limit=180&hours=12&step=10&threshold=20`: gera alertas locais de aproximacao.
+- `GET /api/socrates?order=MINRANGE&max=50`: consulta registros publicos do SOCRATES.
+
+## Estruturas de dados usadas
+
+Na versao didatica (`projeto_faculdade.py`), o projeto usa:
+
+- Lista: armazena os satelites carregados do CSV.
+- Dicionario: permite buscar satelites rapidamente pelo NORAD ID.
 - Tupla: representa posicoes 3D no formato `(x, y, z)`.
-- Matriz/lista de listas: guarda as posicoes em cada horario analisado.
-- Fila de prioridade: ordena alertas pela menor distancia.
+- Matriz/lista de listas: guarda posicoes calculadas em cada horario.
+- Fila de prioridade: ordena os alertas pela menor distancia.
 
-## Limite tecnico
+## Como a analise funciona
 
-Este projeto e para fins academicos. Operacoes reais de prevencao de colisao exigem SGP4 validado, covariancia, telemetria do operador e analise oficial de conjuncao.
+1. O sistema baixa os dados orbitais do grupo escolhido.
+2. Cada linha do CSV e convertida em um satelite com seus elementos orbitais.
+3. A posicao de cada satelite e estimada para varios horarios futuros.
+4. O sistema calcula a distancia entre pares de satelites.
+5. Aproximacoes abaixo do limite configurado viram alertas.
+6. Os alertas sao ordenados da menor para a maior distancia.
+
+## Limites tecnicos
+
+Este projeto e educacional. Ele usa uma propagacao Kepleriana simplificada a partir de elementos orbitais publicos. Para operacoes reais de prevencao de colisao seriam necessarios SGP4 validado, covariancia, telemetria do operador, avaliacao oficial de conjuncao e processos operacionais especializados.
+
+## Autores
+
+Projeto desenvolvido para fins academicos.
